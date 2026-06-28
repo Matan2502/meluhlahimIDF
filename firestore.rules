@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ---- users ----
+    // Anyone signed-in can read profiles (leaderboard). A user can create their
+    // own doc on registration. points / rank / verified / counters are written
+    // ONLY by Cloud Functions (Admin SDK bypasses rules), never by the client.
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(uid)
+        && request.resource.data.points == 0
+        && request.resource.data.isVerifiedReporter == false;
+      // Client may only edit its own subscriptions + lastActiveAt.
+      // Admin may update any field (developer dashboard).
+      allow update: if isAdmin()
+        || (isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['subscribedLocationIds', 'lastActiveAt']));
+      allow delete: if false;
+    }
+
+    // ---- admins ---- read-only to clients, managed out-of-band
+    match /admins/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ---- locations ---- read by all; create/delete admin-only. A signed-in
+    // user may flip only the denormalized counters / status (optimistic UI when
+    // filing a report, adding a zone, or subscribing); names etc. stay admin.
+    match /locations/{locationId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() ||
+        (isSignedIn() &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['status', 'subscribersCount', 'zonesCount']));
+    }
+
+    // ---- zones ---- soldiers may create areas ("שג צפון") and flip status.
+    match /zones/{zoneId} {
+      allow read: if isSignedIn();
+      allow delete: if isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.status == 'unknown'
+        && request.resource.data.activeReportId == null;
+      allow update: if isAdmin() ||
+        (isSignedIn() &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['status', 'activeReportId']));
+    }
+
+    // ---- reports ----
+    // A signed-in user creates a report for themselves. Vote counts, confidence,
+    // status and expiresAt are computed server-side, so the client must submit
+    // the documented initial values only. Edits/deletes are Functions/admin.
+    match /reports/{reportId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.upvotes == 0
+        && request.resource.data.downvotes == 0
+        && request.resource.data.status == 'active';
+      allow update, delete: if isAdmin();
+
+      match /userVotes/{voterUid} {
+        allow read: if isSignedIn();
+        allow create: if isOwner(voterUid)
+          && (request.resource.data.vote == 1 || request.resource.data.vote == -1);
+        allow update, delete: if false;
+      }
+    }
+
+    // votes are stored under reports/{id}/userVotes (above). Top-level mirror is
+    // read-only for clients.
+    match /votes/{reportId}/{document=**} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ---- location requests ----
+    match /locationRequests/{requestId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && resource.data.requesterId == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // ---- heatmap ---- read-only, written by aggregation Function
+    match /heatmapData/{locationId}/{document=**} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ---- follows ----
+    match /userFollows/{uid}/following/{targetUid} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(uid);
+    }
+  }
+}

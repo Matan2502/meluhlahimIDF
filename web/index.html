@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="דיווח בזמן אמת על מ&quot;צ ורס&quot;ר">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="meluhlahimIDF">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>meluhlahimIDF</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!--
+    Google Maps JavaScript API.
+    DEVELOPER: Replace AIzaSyDyBE5lVND1rfzCpOVMODbio6y2K9Qmce8 below with your real
+    Google Maps "Maps JavaScript API" browser key before deploying.
+    Restrict the key by HTTP referrer in the Google Cloud Console.
+  -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDyBE5lVND1rfzCpOVMODbio6y2K9Qmce8"></script>
+
+  <style>
+    /* Dark loading splash shown before Flutter renders */
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #0F1117;
+    }
+    #loading-splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #0F1117;
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+      z-index: 9999;
+      transition: opacity 0.3s ease;
+    }
+    #loading-splash .app-name {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 1.5rem;
+    }
+    #loading-splash .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(255, 255, 255, 0.15);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: splash-spin 0.9s linear infinite;
+    }
+    @keyframes splash-spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Dark loading splash; removed once Flutter paints its first frame. -->
+  <div id="loading-splash">
+    <div class="app-name">meluhlahimIDF</div>
+    <div class="spinner"></div>
+  </div>
+
+  <script>
+    // Remove the splash overlay as soon as Flutter renders, otherwise its
+    // z-index:9999 layer would cover the app forever.
+    (function () {
+      function removeSplash() {
+        var s = document.getElementById('loading-splash');
+        if (!s) return;
+        s.style.opacity = '0';
+        setTimeout(function () { if (s && s.parentNode) s.parentNode.removeChild(s); }, 300);
+      }
+      // Flutter dispatches this once the first frame is on screen.
+      window.addEventListener('flutter-first-frame', removeSplash);
+      // Safety net in case the event is missed.
+      setTimeout(removeSplash, 8000);
+    })();
+  </script>
+
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
